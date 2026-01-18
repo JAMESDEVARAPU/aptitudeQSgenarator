@@ -88,8 +88,6 @@ export default function Quiz() {
             <div className="h-6 w-px bg-slate-200 hidden sm:block" />
             <ProgressBar current={currentIdx + 1} total={questions.length} className="max-w-[200px]" />
           </div>
-          
-          <Timer isActive={!isSubmitted} onTick={setTimeSpent} />
         </div>
       </header>
 

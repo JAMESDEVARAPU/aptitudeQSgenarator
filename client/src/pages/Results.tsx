@@ -66,7 +66,7 @@ export default function Results() {
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="md:col-span-2 bg-white rounded-3xl p-8 shadow-sm border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-8"
+            className="w-full bg-white rounded-3xl p-8 shadow-sm border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-8"
           >
             <div className="space-y-4 flex-1 text-center sm:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-sm font-medium text-slate-600">
@@ -85,6 +85,12 @@ export default function Results() {
                   <div className="text-2xl font-bold text-red-700">{incorrect}</div>
                   <div className="text-xs font-semibold text-red-600 uppercase tracking-wide">Incorrect</div>
                 </div>
+              </div>
+              <div className="pt-6 border-t border-slate-100">
+                <Link href="/" className="inline-flex items-center gap-2 rounded-xl bg-primary text-white px-8 py-3 font-bold hover:bg-blue-600 transition-colors shadow-lg shadow-primary/25">
+                  <RotateCcw className="h-4 w-4" />
+                  Try Another Quiz
+                </Link>
               </div>
             </div>
             
@@ -111,36 +117,6 @@ export default function Results() {
               <div className="absolute inset-0 flex items-center justify-center flex-col">
                 <span className="text-3xl font-bold text-slate-900">{results.total}</span>
                 <span className="text-xs text-slate-500 font-medium uppercase">Total</span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Time & Actions Card */}
-          <motion.div 
-             initial={{ opacity: 0, y: 20 }}
-             animate={{ opacity: 1, y: 0 }}
-             transition={{ delay: 0.1 }}
-             className="bg-primary text-primary-foreground rounded-3xl p-8 shadow-lg shadow-primary/25 flex flex-col justify-between"
-          >
-            <div>
-              <div className="text-primary-foreground/80 font-medium mb-1">Time Taken</div>
-              <div className="text-4xl font-bold font-display">{formatTime(results.timeSpent)}</div>
-            </div>
-
-            <div className="space-y-3 mt-8">
-              <Link href="/" className="flex w-full items-center justify-center gap-2 rounded-xl bg-white text-primary px-4 py-3 font-bold hover:bg-slate-50 transition-colors">
-                <RotateCcw className="h-4 w-4" />
-                Try Another Quiz
-              </Link>
-              <div className="flex gap-3">
-                <button className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary-foreground/10 hover:bg-primary-foreground/20 text-white px-4 py-3 font-semibold transition-colors border border-white/10">
-                  <Share2 className="h-4 w-4" />
-                  Share
-                </button>
-                <Link href="/" className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary-foreground/10 hover:bg-primary-foreground/20 text-white px-4 py-3 font-semibold transition-colors border border-white/10">
-                  <Home className="h-4 w-4" />
-                  Home
-                </Link>
               </div>
             </div>
           </motion.div>

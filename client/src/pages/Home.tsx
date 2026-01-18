@@ -8,11 +8,16 @@ import { useToast } from "@/hooks/use-toast";
 import type { GenerateQuestionsInput } from "@/hooks/use-questions";
 
 const TOPICS = [
-  { id: "Quantitative Aptitude", title: "Quantitative Aptitude", description: "Arithmetic, algebra, and geometry problems to test numerical ability." },
-  { id: "Logical Reasoning", title: "Logical Reasoning", description: "Puzzles, patterns, and sequences to evaluate critical thinking." },
-  { id: "Verbal Ability", title: "Verbal Ability", description: "Grammar, vocabulary, and comprehension exercises." },
-  { id: "Data Interpretation", title: "Data Interpretation", description: "Analysis of charts, graphs, and tables." },
-  { id: "General Knowledge", title: "General Knowledge", description: "Current affairs and general awareness questions." },
+  { id: "Quantitative Aptitude", title: "Quantitative Aptitude", description: "Problems on Trains, Time and Distance, Work, Interest, Profit/Loss, etc." },
+  { id: "Logical Reasoning", title: "Logical Reasoning", description: "Puzzles, Blood Relations, Syllogism, Seating Arrangement, etc." },
+  { id: "Verbal Ability", title: "Verbal Ability", description: "Synonyms, Antonyms, Sentence Correction, Idioms, Change of Voice, etc." },
+  { id: "Data Interpretation", title: "Data Interpretation", description: "Table Charts, Bar Charts, Pie Charts, Line Charts, etc." },
+  { id: "Verbal Reasoning", title: "Verbal Reasoning", description: "Statement and Assumption, Cause and Effect, Logical Deduction, etc." },
+  { id: "Non-Verbal Reasoning", title: "Non-Verbal Reasoning", description: "Mirror Images, Paper Folding, Pattern Completion, Cubes and Dice, etc." },
+];
+
+const DETAILED_TOPICS = [
+  "Problems on Trains", "Time and Distance", "Height and Distance", "Time and Work", "Simple Interest", "Compound Interest", "Profit and Loss", "Partnership", "Percentage", "Problems on Ages", "Calendar", "Clock", "Average", "Area", "Volume and Surface Area", "Permutation and Combination", "Numbers", "Problems on Numbers", "Problems on H.C.F and L.C.M", "Decimal Fraction", "Simplification", "Square Root and Cube Root", "Surds and Indices", "Ratio and Proportion", "Chain Rule", "Pipes and Cistern", "Boats and Streams", "Alligation or Mixture", "Logarithm", "Races and Games", "Stocks and Shares", "Probability", "True Discount", "Banker's Discount", "Odd Man Out and Series", "Table Charts", "Bar Charts", "Pie Charts", "Line Charts", "Spotting Errors", "Synonyms", "Antonyms", "Selecting Words", "Spellings", "Sentence Formation", "Ordering of Words", "Sentence Correction", "Sentence Improvement", "Completing Statements", "Ordering of Sentences", "Paragraph Formation", "Closet Test", "Comprehension", "One Word Substitutes", "Idioms and Phrases", "Change of Voice", "Change of Speech", "Verbal Analogies", "Number Series", "Letter and Symbol Series", "Verbal Classification", "Essential Part", "Analogies", "Artificial Language", "Matching Definitions", "Making Judgments", "Verbal Reasoning", "Logical Problems", "Logical Games", "Analyzing Arguments", "Statement and Assumption", "Course of Action", "Statement and Conclusion", "Theme Detection", "Cause and Effect", "Statement and Argument", "Logical Deduction", "Logical Sequence of Words", "Blood Relation Test", "Syllogism", "Series Completion", "Dice", "Venn Diagrams", "Cube and Cuboid", "Seating Arrangement", "Character Puzzles", "Direction Sense Test", "Classification", "Data Sufficiency", "Arithmetic Reasoning", "Verification of Truth", "Analytical Reasoning", "Mirror Images", "Water Images", "Embedded Images", "Pattern Completion", "Figure Matrix", "Paper Folding", "Paper Cutting", "Rule Detection", "Grouping of Images", "Dot Situation", "Shape Construction", "Image Analysis", "Cubes and Dice"
 ];
 
 export default function Home() {
@@ -100,16 +105,21 @@ export default function Home() {
             <div className="space-y-6">
               <div className="flex items-center gap-2 mb-4">
                 <BookOpen className="text-primary h-5 w-5" />
-                <h2 className="font-display text-xl font-bold text-slate-900">Select Topics</h2>
+                <h2 className="font-display text-xl font-bold text-slate-900">Choose Specific Topic</h2>
               </div>
-              <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2">
-                {TOPICS.map((topic) => (
-                  <TopicCard
-                    key={topic.id}
-                    {...topic}
-                    selected={selectedTopics.includes(topic.id)}
-                    onToggle={() => handleTopicToggle(topic.id)}
-                  />
+              <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 max-h-[600px] overflow-y-auto p-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                {DETAILED_TOPICS.map((topic) => (
+                  <button
+                    key={topic}
+                    onClick={() => handleTopicToggle(topic)}
+                    className={`text-left px-3 py-2 rounded-lg text-sm transition-all border ${
+                      selectedTopics.includes(topic)
+                        ? "bg-primary/10 border-primary text-primary font-semibold shadow-sm"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {topic}
+                  </button>
                 ))}
               </div>
             </div>

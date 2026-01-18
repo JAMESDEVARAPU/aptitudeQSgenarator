@@ -21,11 +21,12 @@ export async function registerRoutes(
     try {
       const { topics, difficulty, count } = api.questions.generate.input.parse(req.body);
 
-      const prompt = `You are an expert aptitude test setter. Generate ${count} multiple-choice aptitude questions.
+      const prompt = `You are an expert aptitude test setter for software engineering roles. Generate ${count} multiple-choice aptitude questions.
       
       Parameters:
       - Topics: ${topics.join(", ")}
       - Difficulty: ${difficulty}
+      - Target: Software Job Preparation (similar to TCS, Infosys, Amazon, etc.)
       
       Requirements:
       1. Return ONLY a valid JSON array of objects.
@@ -34,8 +35,10 @@ export async function registerRoutes(
          - "options": array of 4 strings (the multiple choice options)
          - "correctAnswer": string (must be exactly one of the options)
          - "explanation": string (brief explanation of the solution)
-      3. Ensure the questions are relevant to the selected topics and match the difficulty level.
-      4. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
+      3. For topics like "Square Root", "Simplification", "Surds", use mathematical reasoning.
+      4. For "Logical Reasoning" or "Figure" related topics, describe the visual pattern or logic clearly in text.
+      5. Ensure the questions are relevant to the selected topics and match the difficulty level.
+      6. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
       `;
 
       const response = await anthropic.messages.create({

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { Share2, RotateCcw, Home, Download } from "lucide-react";
+import { Share2, RotateCcw, Home, Download, CheckCircle } from "lucide-react";
 import { QuestionCard } from "@/components/QuestionCard";
 import type { GeneratedQuestion } from "@/hooks/use-questions";
 

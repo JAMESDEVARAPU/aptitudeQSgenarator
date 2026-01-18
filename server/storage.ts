@@ -1,38 +1,18 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { questions, type InsertQuestion, type Question } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // We can add methods here if we decide to save questions server-side later
+  // For now it's mostly a pass-through or empty
+  saveQuestion(question: InsertQuestion): Promise<Question>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+export class DatabaseStorage implements IStorage {
+  async saveQuestion(question: InsertQuestion): Promise<Question> {
+    const [saved] = await db.insert(questions).values(question).returning();
+    return saved;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

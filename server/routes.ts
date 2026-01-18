@@ -1,16 +1,87 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import Anthropic from "@anthropic-ai/sdk";
+import { questionContentSchema } from "@shared/schema";
+
+// Initialize Anthropic client with Replit AI Integration env vars
+const anthropic = new Anthropic({
+  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+});
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  app.post(api.questions.generate.path, async (req, res) => {
+    try {
+      const { topics, difficulty, count } = api.questions.generate.input.parse(req.body);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      const prompt = `You are an expert aptitude test setter. Generate ${count} multiple-choice aptitude questions.
+      
+      Parameters:
+      - Topics: ${topics.join(", ")}
+      - Difficulty: ${difficulty}
+      
+      Requirements:
+      1. Return ONLY a valid JSON array of objects.
+      2. Each object must have:
+         - "question": string (the question text)
+         - "options": array of 4 strings (the multiple choice options)
+         - "correctAnswer": string (must be exactly one of the options)
+         - "explanation": string (brief explanation of the solution)
+      3. Ensure the questions are relevant to the selected topics and match the difficulty level.
+      4. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
+      `;
+
+      const response = await anthropic.messages.create({
+        model: "claude-sonnet-4-5",
+        max_tokens: 4096,
+        messages: [{ role: "user", content: prompt }],
+      });
+
+      const content = response.content[0];
+      if (content.type !== 'text') {
+        throw new Error("Unexpected response type from AI");
+      }
+
+      // Clean up response if it contains markdown code blocks
+      let jsonStr = content.text.trim();
+      if (jsonStr.startsWith('```json')) {
+        jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+      } else if (jsonStr.startsWith('```')) {
+        jsonStr = jsonStr.replace(/^```\s*/, '').replace(/\s*```$/, '');
+      }
+
+      const generatedData = JSON.parse(jsonStr);
+
+      // Validate structure matches our schema
+      const validationSchema = z.array(questionContentSchema);
+      const validatedQuestions = validationSchema.parse(generatedData);
+
+      // Transform to match the API response structure
+      const responseData = validatedQuestions.map(q => ({
+        topic: topics.length === 1 ? topics[0] : "Mixed", // Simplified topic assignment
+        difficulty,
+        content: q
+      }));
+
+      res.json(responseData);
+    } catch (err) {
+      console.error("Error generating questions:", err);
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid request parameters",
+          details: err.errors
+        });
+      }
+      res.status(500).json({ message: "Failed to generate questions. Please try again." });
+    }
+  });
 
   return httpServer;
 }

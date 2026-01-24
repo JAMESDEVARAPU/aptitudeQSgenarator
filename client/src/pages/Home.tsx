@@ -26,8 +26,15 @@ export default function Home() {
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
   const [difficulty, setDifficulty] = useState<GenerateQuestionsInput["difficulty"]>("Medium");
   const [count, setCount] = useState(5);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [useTimer, setUseTimer] = useState(false);
+  const [timerDuration, setTimerDuration] = useState(30);
 
   const generateMutation = useGenerateQuestions();
+
+  const filteredTopics = DETAILED_TOPICS.filter(topic =>
+    topic.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleTopicToggle = (topicId: string) => {
     setSelectedTopics((prev) =>
@@ -54,6 +61,7 @@ export default function Home() {
 
       // Store in session storage to pass to quiz page without URL bloat
       sessionStorage.setItem("quiz_questions", JSON.stringify(questions));
+      sessionStorage.setItem("quiz_timer_settings", JSON.stringify({ useTimer, duration: timerDuration }));
       setLocation("/quiz");
     } catch (error) {
       toast({
@@ -103,12 +111,28 @@ export default function Home() {
           {/* Configuration Panel */}
           <div className="mb-10 grid gap-8 md:grid-cols-[1fr,300px]">
             <div className="space-y-6">
-              <div className="flex items-center gap-2 mb-4">
-                <BookOpen className="text-primary h-5 w-5" />
-                <h2 className="font-display text-xl font-bold text-slate-900">Choose Specific Topic</h2>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="text-primary h-5 w-5" />
+                  <h2 className="font-display text-xl font-bold text-slate-900">Choose Specific Topic</h2>
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search topics..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-sm w-full sm:w-64"
+                  />
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 max-h-[600px] overflow-y-auto p-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                {DETAILED_TOPICS.map((topic) => (
+                {filteredTopics.map((topic) => (
                   <button
                     key={topic}
                     onClick={() => handleTopicToggle(topic)}
@@ -150,6 +174,44 @@ export default function Home() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label className="mb-3 block text-sm font-semibold text-slate-700">
+                    Timer Setting
+                  </label>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-sm text-slate-600">Enable Timer</span>
+                    <button
+                      onClick={() => setUseTimer(!useTimer)}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        useTimer ? "bg-primary" : "bg-slate-200"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          useTimer ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {useTimer && (
+                    <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
+                      <div className="flex justify-between text-xs text-slate-500 font-medium">
+                        <span>Duration per question</span>
+                        <span>{timerDuration} seconds</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="10"
+                        max="120"
+                        step="5"
+                        value={timerDuration}
+                        onChange={(e) => setTimerDuration(parseInt(e.target.value))}
+                        className="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-primary"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div>

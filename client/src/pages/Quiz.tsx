@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, CheckCircle } from "lucide-react";
+import { ArrowRight, ArrowLeft, CheckCircle, Clock } from "lucide-react";
 import { ProgressBar } from "@/components/ProgressBar";
-import { Timer } from "@/components/Timer";
 import { QuestionCard } from "@/components/QuestionCard";
 import type { GeneratedQuestion } from "@/hooks/use-questions";
 
@@ -13,25 +12,53 @@ export default function Quiz() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [timeSpent, setTimeSpent] = useState(0);
+  const [timerSettings, setTimerSettings] = useState<{ useTimer: boolean; duration: number } | null>(null);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem("quiz_questions");
-    if (!stored) {
+    const storedQuestions = sessionStorage.getItem("quiz_questions");
+    const storedTimer = sessionStorage.getItem("quiz_timer_settings");
+    
+    if (!storedQuestions) {
       setLocation("/");
       return;
     }
+
     try {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        setQuestions(parsed);
+      const parsedQuestions = JSON.parse(storedQuestions);
+      if (Array.isArray(parsedQuestions) && parsedQuestions.length > 0) {
+        setQuestions(parsedQuestions);
       } else {
         setLocation("/");
+        return;
+      }
+
+      if (storedTimer) {
+        const parsedTimer = JSON.parse(storedTimer);
+        setTimerSettings(parsedTimer);
+        if (parsedTimer.useTimer) {
+          setTimeLeft(parsedTimer.duration);
+        }
       }
     } catch {
       setLocation("/");
     }
   }, [setLocation]);
+
+  useEffect(() => {
+    if (timerSettings?.useTimer && timeLeft !== null && timeLeft > 0 && !isSubmitted) {
+      timerRef.current = setTimeout(() => {
+        setTimeLeft(timeLeft - 1);
+      }, 1000);
+    } else if (timeLeft === 0 && !isSubmitted) {
+      handleNext();
+    }
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [timeLeft, timerSettings, isSubmitted, currentIdx]);
 
   const handleSelectOption = (option: string) => {
     setAnswers((prev) => ({ ...prev, [currentIdx]: option }));
@@ -40,6 +67,9 @@ export default function Quiz() {
   const handleNext = () => {
     if (currentIdx < questions.length - 1) {
       setCurrentIdx(currentIdx + 1);
+      if (timerSettings?.useTimer) {
+        setTimeLeft(timerSettings.duration);
+      }
     } else {
       handleSubmit();
     }
@@ -48,12 +78,12 @@ export default function Quiz() {
   const handlePrev = () => {
     if (currentIdx > 0) {
       setCurrentIdx(currentIdx - 1);
+      // We don't reset timer on previous for fairness
     }
   };
 
   const handleSubmit = () => {
     setIsSubmitted(true);
-    // Calculate score
     let score = 0;
     questions.forEach((q, idx) => {
       if (answers[idx] === q.content.correctAnswer) {
@@ -64,7 +94,6 @@ export default function Quiz() {
     const results = {
       score,
       total: questions.length,
-      timeSpent,
       answers,
       questions,
     };
@@ -76,7 +105,6 @@ export default function Quiz() {
   if (questions.length === 0) return null;
 
   const currentQuestion = questions[currentIdx];
-  const progress = ((currentIdx + 1) / questions.length) * 100;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -88,6 +116,15 @@ export default function Quiz() {
             <div className="h-6 w-px bg-slate-200 hidden sm:block" />
             <ProgressBar current={currentIdx + 1} total={questions.length} className="max-w-[200px]" />
           </div>
+          
+          {timerSettings?.useTimer && timeLeft !== null && (
+            <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-sm font-bold border transition-colors ${
+              timeLeft < 10 ? "bg-red-50 text-red-600 border-red-200 animate-pulse" : "bg-slate-50 text-slate-700 border-slate-200"
+            }`}>
+              <Clock className="h-4 w-4" />
+              <span>{timeLeft}s</span>
+            </div>
+          )}
         </div>
       </header>
 
@@ -127,7 +164,6 @@ export default function Quiz() {
 
           <button
             onClick={handleNext}
-            disabled={!answers[currentIdx]}
             className="flex items-center gap-2 px-8 py-3 rounded-xl font-bold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-blue-600 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed transition-all"
           >
             {currentIdx === questions.length - 1 ? "Submit Quiz" : "Next Question"}

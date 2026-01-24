@@ -157,7 +157,7 @@ export default function Home() {
                     Number of Questions
                   </label>
                   <div className="grid grid-cols-4 gap-2">
-                    {[5, 10, 15, 20].map((num) => (
+                    {[5, 10, 20, 30, 40, 50, 60, 80].map((num) => (
                       <button
                         key={num}
                         onClick={() => setCount(num)}

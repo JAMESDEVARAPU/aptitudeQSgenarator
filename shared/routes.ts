@@ -9,7 +9,7 @@ export const api = {
       input: z.object({
         topics: z.array(z.string()).min(1),
         difficulty: z.enum(['Easy', 'Medium', 'Hard']),
-        count: z.number().min(1).max(20),
+        count: z.number().min(1).max(80),
       }),
       responses: {
         200: z.array(z.object({

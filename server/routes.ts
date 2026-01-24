@@ -21,55 +21,61 @@ export async function registerRoutes(
     try {
       const { topics, difficulty, count } = api.questions.generate.input.parse(req.body);
 
-      const prompt = `You are an expert aptitude test setter for software engineering roles. Generate ${count} unique multiple-choice aptitude questions.
-      
-      Parameters:
-      - Topics: ${topics.join(", ")}
-      - Difficulty: ${difficulty}
-      - Target: Software Job Preparation (similar to TCS, Infosys, Amazon, etc.)
-      
-      Requirements:
-      1. Return ONLY a valid JSON array of objects.
-      2. Each object must have:
-         - "question": string (the question text)
-         - "options": array of 4 strings (the multiple choice options)
-         - "correctAnswer": string (must be exactly one of the options)
-         - "explanation": string (brief explanation of the solution)
-      3. CRITICAL: Ensure every question is unique and substantially different from the others. No duplicates.
-      4. For topics like "Square Root", "Simplification", "Surds", use mathematical reasoning.
-      5. For "Logical Reasoning" or "Figure" related topics, describe the visual pattern or logic clearly in text.
-      6. Ensure the questions are relevant to the selected topics and match the difficulty level.
-      7. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
-      `;
+      // Process in smaller batches for large counts to avoid token limits and truncation
+      const batchSize = 10;
+      const batches = Math.ceil(count / batchSize);
+      let allQuestions: any[] = [];
 
-      const response = await anthropic.messages.create({
-        model: "claude-sonnet-4-5",
-        max_tokens: 4096,
-        messages: [{ role: "user", content: prompt }],
-      });
+      for (let i = 0; i < batches; i++) {
+        const currentBatchCount = Math.min(batchSize, count - (i * batchSize));
+        const prompt = `You are an expert aptitude test setter for software engineering roles. Generate ${currentBatchCount} unique multiple-choice aptitude questions.
+        
+        Parameters:
+        - Topics: ${topics.join(", ")}
+        - Difficulty: ${difficulty}
+        - Target: Software Job Preparation (similar to TCS, Infosys, Amazon, etc.)
+        
+        Requirements:
+        1. Return ONLY a valid JSON array of objects.
+        2. Each object must have:
+           - "question": string (the question text)
+           - "options": array of 4 strings (the multiple choice options)
+           - "correctAnswer": string (must be exactly one of the options)
+           - "explanation": string (brief explanation of the solution)
+        3. CRITICAL: Ensure every question is unique and substantially different from the others. No duplicates.
+        4. For topics like "Square Root", "Simplification", "Surds", use mathematical reasoning.
+        5. For "Logical Reasoning" or "Figure" related topics, describe the visual pattern or logic clearly in text.
+        6. Ensure the questions are relevant to the selected topics and match the difficulty level.
+        7. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
+        `;
 
-      const content = response.content[0];
-      if (content.type !== 'text') {
-        throw new Error("Unexpected response type from AI");
+        const response = await anthropic.messages.create({
+          model: "claude-sonnet-4-5",
+          max_tokens: 4096,
+          messages: [{ role: "user", content: prompt }],
+        });
+
+        const content = response.content[0];
+        if (content.type !== 'text') {
+          throw new Error("Unexpected response type from AI");
+        }
+
+        let jsonStr = content.text.trim();
+        if (jsonStr.startsWith('```json')) {
+          jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+        } else if (jsonStr.startsWith('```')) {
+          jsonStr = jsonStr.replace(/^```\s*/, '').replace(/\s*```$/, '');
+        }
+
+        const generatedData = JSON.parse(jsonStr);
+        allQuestions = [...allQuestions, ...generatedData];
       }
 
-      // Clean up response if it contains markdown code blocks
-      let jsonStr = content.text.trim();
-      if (jsonStr.startsWith('```json')) {
-        jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-      } else if (jsonStr.startsWith('```')) {
-        jsonStr = jsonStr.replace(/^```\s*/, '').replace(/\s*```$/, '');
-      }
-
-      const generatedData = JSON.parse(jsonStr);
-
-      // Validate structure matches our schema
       const validationSchema = z.array(questionContentSchema);
-      const validatedQuestions = validationSchema.parse(generatedData);
+      const validatedQuestions = validationSchema.parse(allQuestions);
 
-      // Transform to match the API response structure
       const responseData = validatedQuestions.map(q => ({
-        topic: topics.length === 1 ? topics[0] : "Mixed", // Simplified topic assignment
+        topic: topics.length === 1 ? topics[0] : "Mixed",
         difficulty,
         content: q
       }));

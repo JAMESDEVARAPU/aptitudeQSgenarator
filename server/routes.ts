@@ -22,35 +22,35 @@ export async function registerRoutes(
       const { topics, difficulty, count } = api.questions.generate.input.parse(req.body);
 
       // Process in smaller batches for large counts to avoid token limits and truncation
-      const batchSize = 10;
+      const batchSize = 20; // Increased batch size for speed
       const batches = Math.ceil(count / batchSize);
       let allQuestions: any[] = [];
 
-      for (let i = 0; i < batches; i++) {
+      // Run batches in parallel for speed
+      const batchPromises = Array.from({ length: batches }).map(async (_, i) => {
         const currentBatchCount = Math.min(batchSize, count - (i * batchSize));
-        const prompt = `You are an expert aptitude test setter for software engineering roles. Generate ${currentBatchCount} unique multiple-choice aptitude questions.
+        const prompt = `You are an expert aptitude test setter specializing in the TCS NQT (National Qualifier Test). 
+        Generate ${currentBatchCount} highly accurate multiple-choice aptitude questions strictly following the TCS NQT pattern.
         
         Parameters:
         - Topics: ${topics.join(", ")}
         - Difficulty: ${difficulty}
-        - Target: Software Job Preparation (similar to TCS, Infosys, Amazon, etc.)
+        - Exam Pattern: TCS NQT (Numerical Ability, Verbal Ability, Reasoning Ability)
         
         Requirements:
         1. Return ONLY a valid JSON array of objects.
         2. Each object must have:
-           - "question": string (the question text)
-           - "options": array of 4 strings (the multiple choice options)
-           - "correctAnswer": string (must be exactly one of the options)
-           - "explanation": string (brief explanation of the solution)
-        3. CRITICAL: Ensure every question is unique and substantially different from the others. No duplicates.
-        4. For topics like "Square Root", "Simplification", "Surds", use mathematical reasoning.
-        5. For "Logical Reasoning" or "Figure" related topics, describe the visual pattern or logic clearly in text.
-        6. Ensure the questions are relevant to the selected topics and match the difficulty level.
-        7. Do not include any markdown formatting (like \`\`\`json) in the response, just the raw JSON string.
+           - "question": string (Clear, concise, and mathematically/logically sound)
+           - "options": array of exactly 4 strings (Must be plausible but with only ONE clearly correct answer)
+           - "correctAnswer": string (MUST match one of the options exactly)
+           - "explanation": string (Step-by-step logical or mathematical derivation)
+        3. CRITICAL: Ensure correct options. Double-check calculations for Numerical Ability.
+        4. Focus on TCS NQT favorites: Data Interpretation, P&C, Probability, Number Systems, Time & Work, Coding-Decoding, etc.
+        5. Do not include any markdown formatting.
         `;
 
         const response = await anthropic.messages.create({
-          model: "claude-sonnet-4-5",
+          model: "claude-3-5-haiku-20241022", // Switched to Haiku for much faster generation
           max_tokens: 4096,
           messages: [{ role: "user", content: prompt }],
         });
@@ -67,9 +67,11 @@ export async function registerRoutes(
           jsonStr = jsonStr.replace(/^```\s*/, '').replace(/\s*```$/, '');
         }
 
-        const generatedData = JSON.parse(jsonStr);
-        allQuestions = [...allQuestions, ...generatedData];
-      }
+        return JSON.parse(jsonStr);
+      });
+
+      const results = await Promise.all(batchPromises);
+      allQuestions = results.flat();
 
       const validationSchema = z.array(questionContentSchema);
       const validatedQuestions = validationSchema.parse(allQuestions);

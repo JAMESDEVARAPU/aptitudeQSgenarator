@@ -62,6 +62,8 @@ export default function Home() {
       // Store in session storage to pass to quiz page without URL bloat
       sessionStorage.setItem("quiz_questions", JSON.stringify(questions));
       sessionStorage.setItem("quiz_timer_settings", JSON.stringify({ useTimer, duration: timerDuration }));
+      // Store selected topics for background generation
+      sessionStorage.setItem("quiz_selected_topics", JSON.stringify(selectedTopics));
       setLocation("/quiz");
     } catch (error) {
       toast({

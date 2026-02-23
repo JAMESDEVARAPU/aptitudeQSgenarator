@@ -53,7 +53,7 @@ export async function registerRoutes(
         `;
 
         const response = await anthropic.messages.create({
-          model: "claude-3-5-haiku-20241022", // Switched to Haiku for much faster generation
+          model: "claude-3-5-sonnet-20241022", // Using supported Sonnet 3.5 model
           max_tokens: 4096,
           messages: [{ role: "user", content: prompt }],
         });

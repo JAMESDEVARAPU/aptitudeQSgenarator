@@ -5,7 +5,10 @@ import { ArrowRight, ArrowLeft, CheckCircle, Clock } from "lucide-react";
 import { ProgressBar } from "@/components/ProgressBar";
 import { QuestionCard } from "@/components/QuestionCard";
 import type { GeneratedQuestion } from "@/hooks/use-questions";
-import quizBg from "@/assets/videos/quiz-bg.mp4";
+import generalBg from "@/assets/videos/quiz-bg.mp4";
+import mathBg from "@/assets/videos/math-bg.mp4";
+import logicBg from "@/assets/videos/logic-bg.mp4";
+import verbalBg from "@/assets/videos/verbal-bg.mp4";
 
 export default function Quiz() {
   const [, setLocation] = useLocation();
@@ -15,11 +18,22 @@ export default function Quiz() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [timerSettings, setTimerSettings] = useState<{ useTimer: boolean; duration: number } | null>(null);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [bgType, setBgType] = useState<string>("general");
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const getBgVideo = () => {
+    switch (bgType) {
+      case "math": return mathBg;
+      case "logic": return logicBg;
+      case "verbal": return verbalBg;
+      default: return generalBg;
+    }
+  };
 
   useEffect(() => {
     const storedQuestions = sessionStorage.getItem("quiz_questions");
     const storedTimer = sessionStorage.getItem("quiz_timer_settings");
+    const storedTopics = sessionStorage.getItem("quiz_selected_topics");
     
     if (!storedQuestions) {
       setLocation("/");
@@ -33,6 +47,17 @@ export default function Quiz() {
       } else {
         setLocation("/");
         return;
+      }
+
+      if (storedTopics) {
+        const topics = JSON.parse(storedTopics);
+        if (topics.some((t: string) => t.toLowerCase().includes("math") || t.toLowerCase().includes("number") || t.toLowerCase().includes("arithmetic"))) {
+          setBgType("math");
+        } else if (topics.some((t: string) => t.toLowerCase().includes("reasoning") || t.toLowerCase().includes("logic"))) {
+          setBgType("logic");
+        } else if (topics.some((t: string) => t.toLowerCase().includes("verbal") || t.toLowerCase().includes("english"))) {
+          setBgType("verbal");
+        }
       }
 
       if (storedTimer) {
@@ -115,9 +140,10 @@ export default function Quiz() {
         loop
         muted
         playsInline
+        key={bgType}
         className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
       >
-        <source src={quizBg} type="video/mp4" />
+        <source src={getBgVideo()} type="video/mp4" />
       </video>
 
       {/* Header */}

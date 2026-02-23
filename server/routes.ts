@@ -30,7 +30,7 @@ export async function registerRoutes(
       const batchPromises = Array.from({ length: batches }).map(async (_, i) => {
         const currentBatchCount = Math.min(batchSize, count - (i * batchSize));
         const prompt = `You are an expert aptitude test setter specializing in the TCS NQT (National Qualifier Test). 
-        Generate ${currentBatchCount} highly accurate multiple-choice aptitude questions strictly following the TCS NQT pattern.
+        Generate ${currentBatchCount} highly accurate multiple-choice aptitude questions that are EXACTLY like those found in recent TCS NQT previous year papers (2023-2025).
         
         Parameters:
         - Topics: ${topics.join(", ")}
@@ -40,12 +40,15 @@ export async function registerRoutes(
         Requirements:
         1. Return ONLY a valid JSON array of objects.
         2. Each object must have:
-           - "question": string (Clear, concise, and mathematically/logically sound)
-           - "options": array of exactly 4 strings (Must be plausible but with only ONE clearly correct answer)
-           - "correctAnswer": string (MUST match one of the options exactly)
-           - "explanation": string (Step-by-step logical or mathematical derivation)
-        3. CRITICAL: Ensure correct options. Double-check calculations for Numerical Ability.
-        4. Focus on TCS NQT favorites: Data Interpretation, P&C, Probability, Number Systems, Time & Work, Coding-Decoding, etc.
+           - "question": string (Professional, exam-style phrasing. Use actual values and scenarios seen in TCS NQT)
+           - "options": array of exactly 4 strings (Must follow the specific trap patterns used in TCS exams)
+           - "correctAnswer": string (MUST be mathematically verified and match one option exactly)
+           - "explanation": string (Step-by-step derivation using the short-cut methods typically taught for TCS NQT)
+        3. CRITICAL: Reference specific question types like:
+           - Numerical: Statistics (Mean/Median/Mode), Elementary Statistics, Mensuration, Number System (Divisibility rules, Unit digit), P&L, Time & Work.
+           - Verbal: Cloze test, Sentence completion, Reading comprehension style short passages.
+           - Reasoning: Visual reasoning, Data Sufficiency, Syllogisms, Statement & Assumptions.
+        4. Focus on high-frequency TCS NQT topics.
         5. Do not include any markdown formatting.
         `;
 

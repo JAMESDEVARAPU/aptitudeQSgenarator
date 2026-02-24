@@ -53,7 +53,7 @@ export async function registerRoutes(
         `;
 
         const response = await anthropic.messages.create({
-          model: "claude-3-5-sonnet-20241022", // Using supported Sonnet 3.5 model
+          model: "claude-3-5-sonnet-20241022",
           max_tokens: 4096,
           messages: [{ role: "user", content: prompt }],
         });
@@ -63,14 +63,37 @@ export async function registerRoutes(
           throw new Error("Unexpected response type from AI");
         }
 
-        let jsonStr = content.text.trim();
-        if (jsonStr.startsWith('```json')) {
-          jsonStr = jsonStr.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-        } else if (jsonStr.startsWith('```')) {
-          jsonStr = jsonStr.replace(/^```\s*/, '').replace(/\s*```$/, '');
+        let text = content.text.trim();
+        // Remove markdown code blocks if present
+        text = text.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+        text = text.replace(/^```\s*/, '').replace(/\s*```$/, '');
+        
+        // Extract JSON if AI wraps it in conversational text
+        const jsonMatch = text.match(/\[\s*\{[\s\S]*\}\s*\]/);
+        if (jsonMatch) {
+          text = jsonMatch[0];
         }
 
-        return JSON.parse(jsonStr);
+        try {
+          // Clean up response if it contains markdown code blocks
+          let cleanedText = text.trim();
+          if (cleanedText.startsWith('```json')) {
+            cleanedText = cleanedText.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+          } else if (cleanedText.startsWith('```')) {
+            cleanedText = cleanedText.replace(/^```\s*/, '').replace(/\s*```$/, '');
+          }
+          
+          // Extract JSON array if AI wraps it in conversational text
+          const jsonMatch = cleanedText.match(/\[\s*\{[\s\S]*\}\s*\]/);
+          if (jsonMatch) {
+            cleanedText = jsonMatch[0];
+          }
+
+          return JSON.parse(cleanedText);
+        } catch (e) {
+          console.error("JSON Parse Error. Text was:", text);
+          throw new Error("AI returned invalid JSON format. Please try again.");
+        }
       });
 
       const results = await Promise.all(batchPromises);
